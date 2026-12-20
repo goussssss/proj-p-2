@@ -1,4 +1,8 @@
 mvenv/
+myvenv/
+venv/
 __pycache__/
 .pytest_cache/
 .env
+data/pdfs/
+data/chunks/

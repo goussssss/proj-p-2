@@ -1,0 +1,10 @@
+.env
+.git
+mvenv/
+myvenv/
+venv/
+__pycache__/
+.pytest_cache/
+tests/
+docs/
+data/pdfs/

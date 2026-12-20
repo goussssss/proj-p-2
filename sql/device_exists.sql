@@ -1,0 +1,1 @@
+SELECT 1 AS found FROM devices WHERE device_id::text = %s;
