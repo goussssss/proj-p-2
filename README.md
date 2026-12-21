@@ -86,7 +86,14 @@ python -m behave
 ```
 
 The tests for the database endpoints need postgreSQL running.
-
+## Artictature diagram
+```mermaid
+flowchart LR
+    Client --> API["FastAPI app"]
+    API --> DB[("PostgreSQL<br/>philips_fleet_db")]
+    API --> Chunks[("Local chunk store<br/>data/chunks/chunks.json")]
+    PDFs["Philips PDFs"] --> Script["scripts/process_pdfs.py"] --> Chunks
+```
 
 ## Project layout
 
