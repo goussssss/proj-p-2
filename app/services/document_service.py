@@ -40,22 +40,17 @@ class DocumentService:
             return json.load(file)
 
     def search(self, keyword: str, max_results: int = SEARCH_MAX_RESULTS) -> SearchResponse:
-        """Return the chunks that contain the most of the words in the text.
-        The score of a chunk is how many of the words it contains."""
+        """Return the chunks that contain any of the words in the text."""
         chunks = self._load_chunks()
         keywords = get_keywords(keyword)
 
-        matches = []
-        if keywords:
-            for chunk in chunks:
-                chunk_text = chunk["text"].lower()
-                score = sum(1 for word in keywords if word in chunk_text)
-                if score > 0:
-                    matches.append((score, chunk))
-
-        # highest score first, chunks with the same score keep their order
-        matches.sort(key=lambda match: match[0], reverse=True)
-        results = [ChunkResult(**chunk, score=score) for score, chunk in matches[:max_results]]
+        results = []
+        for chunk in chunks:
+            chunk_text = chunk["text"].lower()
+            if any(word in chunk_text for word in keywords):
+                results.append(ChunkResult(**chunk))
+            if len(results) == max_results:
+                break
 
         logger.info("Search '%s' used %s, found %d chunk(s)", keyword, keywords, len(results))
         return SearchResponse(

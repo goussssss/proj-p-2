@@ -1,73 +1,117 @@
-# patient-monitoring-assistant
+# Patient Monitoring Assistant
 
-Backend service for the Philips Patient Monitoring Fleet Reliability & Maintenance Intelligence Assistant (Week 1).
+This is my Philips Patient Monitoring Fleet Reliability & Maintenance Intelligence Assistant, built week by week for the Imagineer program.
 
-## Setup
+- **Week 1** is a small FastAPI app that answers questions about products from a CSV file.
+- **Week 2** connects that app to a PostgreSQL database with the hospital fleet data, adds APIs for devices, tickets and maintenance, and adds a keyword search over text taken from Philips PDF manuals.
+
+## What you need
+
+- Python 3.13
+- PostgreSQL with the `philips_fleet_db` database already created and the 10 tables imported
+- Docker (only if you want to run the container)
+
+## Setting it up
 
 ```
 python -m venv myvenv
 source myvenv/Scripts/activate
-pip install -r requirements.txt
+pip install -r requirement.txt
 cp .env.example .env
 ```
 
-## Run
+Open the `.env` file and put in the database values for the machine you are on (host, port, database name, user and password). The `.env` file is not committed to Git.
+
+Make sure the PostgreSQL service is running, then start the app:
 
 ```
 uvicorn app.main:app --reload
 ```
 
-API docs: http://127.0.0.1:8000/docs
+The interactive docs are at http://127.0.0.1:8000/docs. You can try every endpoint there.
 
 ## Endpoints
 
+From Week 1:
+
 | Method | Path | What it does |
 |--------|------|--------------|
-| GET | /health | Checks the app is running |
-| GET | /products | Lists supported product models |
-| POST | /query | Answers a question (fixed answers for now) |
+| GET | /health | Checks that the app is up |
+| GET | /products | Lists the products from the CSV |
+| POST | /query | Answers a question about a product |
 
-## Tests and linting
+Added in Week 2:
+
+| Method | Path | What it does |
+|--------|------|--------------|
+| GET | /devices | Lists devices (`?limit=20`) |
+| GET | /devices/{device_id} | Details of one device |
+| GET | /devices/model-count | Devices of a model in each hospital (`?model_name=IntelliVue MX40`) |
+| GET | /tickets/summary | Ticket counts by status and priority |
+| GET | /tickets/by-department | Departments with the most tickets for a model (`?model_name=IntelliVue MX40`) |
+| GET | /maintenance/{device_id} | Maintenance history of one device |
+| GET | /search | Searches the PDF text (`?keyword=battery is dying`) |
+
+### The example question
+
+The assignment asks: *how many IntelliVue MX40 devices are installed across hospitals, and which departments have the highest service ticket counts?*
+
+I answer it with two calls:
+
+1. `/devices/model-count?model_name=IntelliVue MX40` gives the number of MX40 devices in each hospital.
+2. `/tickets/by-department?model_name=IntelliVue MX40` gives the departments with the most tickets for that model, highest first.
+
+A few things to know:
+- The model name has to match exactly, but capital letters don't matter.
+- The device count includes devices marked as Retired.
+- All the database queries only read data. The connection is opened in read-only mode.
+
+## Searching the PDF manuals
+
+The search works on the text of four Philips manuals (the "Essential" ones listed in `data/pdf_links.csv`). To prepare the text, run this once from the project folder:
+
+```
+python -m scripts.process_pdfs
+```
+
+It downloads the PDFs, pulls out the text page by page, cuts it into chunks of about 1,000 characters and saves them in `data/chunks/chunks.json`. If a download is blocked on your network, save the PDF by hand in `data/pdfs/` as `DOC-01.pdf`, `DOC-02.pdf` and so on, and run the command again.
+
+`/search` takes a word or a sentence. It drops filler words like "is" and "the", then returns up to 10 chunks that contain any of the remaining words.
+
+This is plain word matching, so it has limits. "Battery is dying" will not find a chunk that says "discharged", and common words match a lot of pages. Fixing that needs search by meaning, which is a topic for a later week. There is a short note about it in `docs/data-access.md`.
+
+## Tests
 
 ```
 python -m pytest -v
-pylint app tests
 ```
 
-## Project structure
+The tests for the database endpoints need PostgreSQL running. The ones for the PDF search don't.
 
-- `app/router` – one file per endpoint (health, products, query)
-- `app/services` – app logic
-- `app/schemas` – Pydantic request and response models
-- `app/config` – settings from environment variables, constants and logging setup
-- `app/errors.py` – centralized error handling
-- `tests` – automated tests for the endpoints and error handling
+## Docker
 
-## Approach
+```
+docker build -t patient-monitoring-assistant .
+docker run -p 8000:8000 --env-file .env -e DB_HOST=host.docker.internal patient-monitoring-assistant
+```
 
-I started by setting up the basics first: a virtual environment, the required packages, and a Git repository. Then I split the code into separate parts so that each part has one job.
+`DB_HOST=host.docker.internal` lets the container reach the PostgreSQL that is running on my own machine.
 
-- `router/` has one file for each endpoint. These files only receive requests and send back responses.
-- `services/assistant_service.py` has the actual logic, like listing products and checking which product a question is about.
-- `schemas/models.py` has the Pydantic models that decide what a valid request and response look like.
-- `config/settings.py` reads settings from environment variables, so nothing is hardcoded and no secrets go into the repository.
-- `config/constants.py` keeps fixed values like the product list, length limits and error messages in one place.
-- `config/logging_config.py` prints logs in JSON format so they are easy to read and search.
-- `errors.py` handles all errors in one place, so every error response looks the same.
-- `data/products.csv` – supported products, loaded by the service
+## Project layout
 
-For this week, the answers from `/query` are fixed. The app checks if the question mentions a supported product code and replies based on that. No AI model is used yet.
+```
+app/
+  config/          settings, constants and logging
+  dependencies/    opens the read-only database connection
+  router/          the endpoints (health, products, query, devices, tickets, maintenance)
+  schemas/         the request and response models
+  services/        the logic (products, database queries, document search)
+sql/               the SQL queries, one file each
+scripts/           process_pdfs.py, which turns the PDFs into chunks
+data/              products.csv and pdf_links.csv (PDFs and chunks are generated)
+docs/              data-access.md with the ER diagram, architecture and vector note
+tests/             pytest tests
+Dockerfile
+```
 
-
-## Learnings
-
-- **FastAPI:** I learned how to create GET and POST endpoints and that FastAPI automatically creates API documentation at `/docs`, which made testing much easier.
-- **Pydantic:** I understood how models validate incoming data. For example, if the question is empty or missing, the request is rejected before it reaches my logic.
-- **Project structure:** At first I thought everything could go in one file, but splitting it into layers made the code easier to read, test and change.
-- **Dependency injection:** I learned how `Depends()` passes things like settings and the service into endpoints instead of creating them inside each function.
-- **Settings vs constants:** I learned that values which change between environments go in environment variables, while fixed values go in a constants file.
-- **Logging and error handling:** I saw how structured logs help in understanding what happened in the app, and why handling errors in one place keeps responses consistent.
-- **Testing:** I learned to write tests with pytest and FastAPI's TestClient, and to test wrong inputs, not just correct ones.
-- **Pylint:** My first run gave a low score because of missing `__init__.py` files and missing final newlines. Fixing these helped me understand how Python packages work.
-- **Git and GitLab:** I practiced creating feature branches, pushing code, raising merge requests and getting reviews before merging.
-- **Debugging:** I got a "405 Method Not Allowed" error when I opened `/query` in the browser. I learned that the browser sends a GET request, while that endpoint only accepts POST.
+More detail on how the data is accessed is in [docs/data-access.md](docs/data-access.md).

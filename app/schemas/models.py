@@ -141,8 +141,7 @@ class MaintenanceHistoryResponse(BaseModel):
     count: int
     records: list[MaintenanceRecord]
 
-
-" document search "
+"document search "
 class ChunkResult(BaseModel):
     """One piece of text from a Philips PDF."""
 
@@ -150,7 +149,6 @@ class ChunkResult(BaseModel):
     document_title: str
     page: int
     text: str
-    score: int
 
 
 class SearchResponse(BaseModel):

@@ -36,14 +36,13 @@ def test_search_single_word_ignores_case(tmp_path):
 def test_search_sentence_uses_the_meaningful_words(tmp_path):
     result = make_service(tmp_path).search("battery is dying")
     assert result.keywords_used == ["battery", "dying"]
-    assert result.results[0].chunk_id == "DOC-01-p3-1"
+    assert result.count == 2
 
 
-def test_search_puts_best_match_first(tmp_path):
-    result = make_service(tmp_path).search("dying battery alarm")
-    assert result.results[0].chunk_id == "DOC-01-p3-1"
-    assert result.results[0].score == 3
-    assert result.results[1].score == 2
+def test_search_finds_chunks_with_any_of_the_words(tmp_path):
+    result = make_service(tmp_path).search("cloth dying")
+    ids = [chunk.chunk_id for chunk in result.results]
+    assert ids == ["DOC-01-p2-1", "DOC-01-p3-1"]
 
 
 def test_search_with_no_match_returns_empty_list(tmp_path):
