@@ -9,7 +9,6 @@ This is my Philips Patient Monitoring Fleet Reliability & Maintenance Intelligen
 
 - Python 3.13
 - PostgreSQL with the `philips_fleet_db` database already created and the 10 tables imported
-- Docker (only if you want to run the container)
 
 ## Setting it up
 
