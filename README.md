@@ -5,9 +5,8 @@ This is my Philips Patient Monitoring Fleet Reliability & Maintenance Intelligen
 - **Week 1** is a small FastAPI app that answers questions about products from a CSV file.
 - **Week 2** connects that app to a PostgreSQL database with the hospital fleet data, adds APIs for devices, tickets and maintenance, and adds a keyword search over text taken from Philips PDF manuals.
 
-## What you need
+### we need
 
-- Python 3.13
 - PostgreSQL with the `philips_fleet_db` database already created and the 10 tables imported
 
 ## Setting it up
@@ -19,15 +18,15 @@ pip install -r requirement.txt
 cp .env.example .env
 ```
 
-Open the `.env` file and put in the database values for the machine you are on (host, port, database name, user and password). The `.env` file is not committed to Git.
+configure `.env` file first
 
-Make sure the PostgreSQL service is running, then start the app:
+postgres must be running
 
 ```
 uvicorn app.main:app --reload
 ```
 
-The interactive docs are at http://127.0.0.1:8000/docs. You can try every endpoint there.
+The interactive docs are at http://127.0.0.1:8000/docs
 
 ## Endpoints
 
@@ -83,18 +82,11 @@ This is plain word matching, so it has limits. "Battery is dying" will not find 
 
 ```
 python -m pytest -v
+python -m behave
 ```
 
-The tests for the database endpoints need PostgreSQL running. The ones for the PDF search don't.
+The tests for the database endpoints need postgreSQL running.
 
-## Docker
-
-```
-docker build -t patient-monitoring-assistant .
-docker run -p 8000:8000 --env-file .env -e DB_HOST=host.docker.internal patient-monitoring-assistant
-```
-
-`DB_HOST=host.docker.internal` lets the container reach the PostgreSQL that is running on my own machine.
 
 ## Project layout
 
@@ -110,7 +102,6 @@ scripts/           process_pdfs.py, which turns the PDFs into chunks
 data/              products.csv and pdf_links.csv (PDFs and chunks are generated)
 docs/              data-access.md with the ER diagram, architecture and vector note
 tests/             pytest tests
+features/          for integration testing
 Dockerfile
 ```
-
-More detail on how the data is accessed is in [docs/data-access.md](docs/data-access.md).

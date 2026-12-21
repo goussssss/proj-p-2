@@ -1,7 +1,7 @@
 # Data access
 
 ## ER diagram
-
+```mermaid
 erDiagram
     hospitals ||--o{ departments : "has"
     hospitals ||--o{ devices : "owns"
@@ -124,7 +124,13 @@ erDiagram
 
 ## Vector basics
 
-An embedding turns a piece of text into a list of numbers, so that texts with a similar meaning end up close to each other. Keyword search only finds the exact word, so a search for "battery" will not find a chunk that says "power supply failure". Vector search compares meanings, so it can find that chunk even when the words are different. In this project the PDF chunks are searched by keyword for now. Later, each chunk could be stored as a vector and the closest chunks to a question could be returned.
+## Vector Basics
+
+An embedding is a numerical representation of text. It converts text into a list of numbers called a vector. Text with similar meanings can have similar vector representations.
+vector search compares these vectors to find documents or text chunks that are semantically similar to a user's query ,unlike keyword search, it can find relevant information even when the exact words are different.
+
+in this project, pdf documents are extracted into text and divided into smaller chunks. These chunks are stored and searched using keyword matching.
+currently, the project does not implement embeddings or vector search they can be considered as a future improvement to support semantic search and improve document retrieval
 
 ## Endpoints added in Week 2
 
