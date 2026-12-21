@@ -1,10 +1,4 @@
-"""Downloads the Essential Philips PDFs, extracts their text and saves it as chunks.
-
-Run it from the project root:  python -m scripts.process_pdfs
-
-If a download is blocked on your network, save that PDF by hand in data/pdfs/
-as <ID>.pdf (for example DOC-01.pdf) and run the script again.
-"""
+"""Downloads the Philips PDFs from data/pdf_links.csv, extracts the text and makes chunks."""
 import csv
 import json
 
@@ -16,7 +10,6 @@ from app.config.constants import (
     CHUNKS_PATH,
     PDF_DIR,
     PDF_LINKS_CSV_PATH,
-    PDF_PRIORITY_TO_USE,
 )
 
 # Some sites reject requests that do not look like a browser
@@ -24,11 +17,11 @@ BROWSER_HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 
 def read_documents() -> list[dict]:
-    """Read the links file and keep only the documents we need."""
+    """Read the links file and return every document in it."""
     documents = []
     with open(PDF_LINKS_CSV_PATH, newline="", encoding="utf-8-sig") as file:
         for row in csv.DictReader(file):
-            if row["Priority"].strip() == PDF_PRIORITY_TO_USE:
+            if row["ID"].strip():
                 documents.append(
                     {
                         "id": row["ID"].strip(),
